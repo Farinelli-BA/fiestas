@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farinelli [Box] Banquete de fiestas — Carga de pedidos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rojo: #D42027;
+    --rojo-oscuro: #A81A20;
+    --bordo: #6E0A0E;
+    --crema: #F0EADA;
+    --crema-borde: #E0D6BC;
+    --tinta: #2B2320;
+    --tinta-suave: #7A6F62;
+    --blanco: #FFFFFF;
+    --verde: #3F5E4E;
+    --fondo-aviso: #FBF0DC;
+    --amarillo-aviso: #B8862E;
+    --serif: "Instrument Serif", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--crema); color: var(--tinta);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.4;
+  }
+  .oculto { display: none !important; }
+
+  /* ===== Hero ===== */
+  .hero { background: var(--bordo); }
+  .hero img { display: block; width: 100%; max-width: 560px; margin: 0 auto; aspect-ratio: 1 / 1; object-fit: cover; }
+  .hero.compacto img { aspect-ratio: 16 / 7; object-position: center 42%; }
+  .hero-pie {
+    background: var(--bordo); color: var(--crema); text-align: center; padding: 10px 16px 14px;
+    font-size: 13px; letter-spacing: 1.4px; text-transform: uppercase;
+  }
+
+  main { max-width: 560px; margin: 0 auto; padding: 18px 16px 170px; }
+
+  section.bloque {
+    background: var(--blanco); border: 1px solid var(--crema-borde); border-radius: 12px;
+    padding: 18px 16px; margin-bottom: 14px;
+  }
+  .titulo-paso { display: flex; align-items: baseline; gap: 10px; margin: 0 0 14px; }
+  .titulo-paso .num {
+    flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--rojo); color: var(--blanco);
+    font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .titulo-paso h2 { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1; margin: 0; }
+  .titulo-paso small { color: var(--tinta-suave); font-size: 12px; margin-left: auto; }
+
+  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+  label:first-of-type { margin-top: 0; }
+  input[type="text"], input[type="tel"], input[type="email"], input[type="number"], textarea {
+    width: 100%; padding: 12px; font-size: 16px; border: 1px solid var(--crema-borde);
+    border-radius: 8px; background: var(--crema); color: var(--tinta); font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 70px; }
+
+  /* ===== Botones de opción (fecha, modalidad, franja) ===== */
+  .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opciones.franjas { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  .opcion {
+    padding: 13px 10px; border: 2px solid var(--crema-borde); border-radius: 10px; background: var(--crema);
+    font-size: 15px; font-weight: 700; color: var(--tinta); cursor: pointer; text-align: center; font-family: inherit;
+  }
+  .opcion span { display: block; font-size: 12px; font-weight: 500; color: var(--tinta-suave); margin-top: 2px; }
+  .opcion.activo { border-color: var(--rojo); background: var(--rojo); color: var(--blanco); }
+  .opcion.activo span { color: #FBDADB; }
+  .opcion:disabled { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
+  .opcion .poco { color: var(--rojo); font-weight: 700; }
+  .opcion.activo .poco { color: var(--blanco); }
+  .vacio-paso { color: var(--tinta-suave); font-size: 14px; margin: 0; }
+
+  .zona-detectada { margin-top: 8px; font-size: 13px; font-weight: 600; }
+  .zona-detectada.ok { color: var(--verde); }
+  .zona-detectada.no { color: var(--amarillo-aviso); }
+
+  /* ===== Productos ===== */
+  .box-card {
+    border: 2px solid var(--crema-borde); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: var(--crema);
+  }
+  .box-card.elegido { border-color: var(--rojo); background: #FFF6F5; }
+  .prod-fila { display: flex; gap: 10px; align-items: center; }
+  .prod-info { flex: 1; min-width: 0; }
+  .prod-nombre { font-weight: 700; font-size: 15px; }
+  .prod-desc { font-size: 12px; color: var(--tinta-suave); margin-top: 2px; }
+  .prod-precio { font-size: 14px; font-weight: 600; margin-top: 3px; }
+  .ver-contenido { background: none; border: none; padding: 6px 0 0; color: var(--rojo); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .contenido-box { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--tinta); }
+  .contenido-box li { margin-bottom: 3px; }
+
+  .stepper { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .stepper button {
+    width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--crema-borde); background: var(--blanco);
+    font-size: 20px; line-height: 1; color: var(--tinta); cursor: pointer;
+  }
+  .stepper button.mas { background: var(--rojo); border-color: var(--rojo); color: var(--blanco); }
+  .stepper .cant { min-width: 22px; text-align: center; font-weight: 700; font-size: 16px; }
+
+  details.categoria { border-top: 1px solid var(--crema-borde); }
+  details.categoria:first-of-type { border-top: none; }
+  details.categoria summary {
+    list-style: none; cursor: pointer; padding: 12px 0; font-weight: 700; font-size: 15px; display: flex; justify-content: space-between;
+  }
+  details.categoria summary::-webkit-details-marker { display: none; }
+  details.categoria summary::after { content: '+'; color: var(--rojo); font-size: 20px; line-height: 1; }
+  details.categoria[open] summary::after { content: '–'; }
+  details.categoria summary .contador { color: var(--rojo); font-size: 13px; margin-left: 6px; }
+  .adicional { padding: 10px 0; border-top: 1px dashed var(--crema-borde); }
+  .adicional.elegido .prod-nombre { color: var(--rojo); }
+
+  .otro-card { display: grid; grid-template-columns: 1fr 110px 70px 36px; gap: 6px; margin-top: 8px; }
+  .otro-card input { padding: 10px; font-size: 15px; }
+  .btn-quitar { border: 1px solid var(--crema-borde); background: var(--blanco); border-radius: 8px; color: var(--tinta-suave); cursor: pointer; }
+  .btn-secundario {
+    width: 100%; padding: 12px; border: 1px dashed var(--tinta-suave); background: transparent; border-radius: 8px;
+    font-size: 14px; font-weight: 600; color: var(--tinta-suave); cursor: pointer; margin-top: 10px;
+  }
+
+  /* ===== Pegar mensaje ===== */
+  section.bloque.pegar { background: var(--tinta); color: var(--crema); border-color: var(--tinta); }
+  .pegar .titulo-paso h2 { color: var(--blanco); }
+  .pegar .titulo-paso .num { background: var(--crema); color: var(--tinta); }
+  .pegar textarea { background: #3A302C; border-color: #554740; color: var(--blanco); min-height: 110px; font-size: 14px; }
+  .pegar p { font-size: 13px; color: #CFC6B8; margin: 0 0 10px; }
+  .btn-claro {
+    width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 8px; background: var(--crema);
+    color: var(--tinta); font-weight: 700; font-size: 15px; cursor: pointer;
+  }
+  #resultado-parseo { font-size: 13px; margin-top: 10px; }
+  #resultado-parseo li { margin-bottom: 3px; }
+
+  /* ===== Avisos ===== */
+  .aviso {
+    background: var(--fondo-aviso); border: 1px solid var(--amarillo-aviso); color: #6B4E12;
+    padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-top: 12px;
+  }
+  .aviso.fuerte { background: #FBE4E1; border-color: var(--rojo); color: var(--rojo-oscuro); font-weight: 600; }
+  #avisos-cupo .aviso { margin: 0 0 8px; }
+
+  #mensaje-estado { font-size: 14px; font-weight: 600; padding: 12px; border-radius: 8px; margin-bottom: 14px; }
+  #mensaje-estado.ok { background: #E9F1E9; color: var(--verde); }
+  #mensaje-estado.error { background: #FBE4E1; color: var(--rojo-oscuro); }
+  #mensaje-estado ul { margin: 8px 0 0; padding-left: 18px; font-weight: 500; color: #6B4E12; }
+
+  /* ===== Inicio ===== */
+  .selector-modo { display: flex; flex-direction: column; gap: 12px; }
+  .selector-modo button {
+    padding: 20px 16px; border-radius: 12px; border: 1px solid var(--crema-borde); background: var(--blanco);
+    font-size: 17px; font-weight: 700; color: var(--tinta); cursor: pointer;
+  }
+  .selector-modo button.opcion-nuevo { background: var(--rojo); border-color: var(--rojo); color: var(--blanco); }
+  .selector-modo button span { display: block; font-size: 13px; font-weight: 400; margin-top: 4px; opacity: 0.8; }
+  #tablero h3 { font-family: var(--serif); font-weight: 400; font-size: 24px; margin: 0 0 12px; }
+  .cupo-dia { margin-bottom: 16px; }
+  .cupo-dia:last-child { margin-bottom: 0; }
+  .cupo-dia-nombre { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+  .cupo-linea { display: flex; justify-content: space-between; font-size: 13px; color: var(--tinta-suave); margin: 6px 0 4px; }
+  .cupo-linea strong { color: var(--tinta); }
+  .barra { height: 8px; background: var(--crema); border-radius: 999px; overflow: hidden; }
+  .barra div { height: 100%; background: var(--rojo); border-radius: 999px; transition: width .3s; }
+  .barra.envios div { background: var(--tinta); }
+  .barra.retiros div { background: var(--amarillo-aviso); }
+  .cupo-dia { padding-bottom: 14px; border-bottom: 1px solid var(--crema-borde); }
+  .cupo-dia:last-child { border-bottom: none; padding-bottom: 0; }
+  .cupo-dia-nombre { display: flex; justify-content: space-between; align-items: baseline; }
+  .cupo-dia-nombre .vendido { font-size: 13px; font-weight: 600; color: var(--verde); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip-franja { font-size: 12px; background: var(--crema); border-radius: 999px; padding: 3px 9px; color: var(--tinta-suave); }
+  .chip-franja b { color: var(--tinta); }
+  .chip-franja.lleno { background: #FBE4E1; color: var(--rojo-oscuro); }
+
+  .link-volver { display: inline-block; margin-bottom: 12px; color: var(--tinta-suave); font-size: 14px; cursor: pointer; text-decoration: underline; }
+  #buscador-pedido { display: flex; gap: 8px; }
+  #buscador-pedido input { flex: 1; }
+  #buscador-pedido button { padding: 12px 18px; border: none; border-radius: 8px; background: var(--tinta); color: var(--blanco); font-weight: 700; cursor: pointer; }
+  #btn-cancelar-pedido {
+    width: 100%; padding: 12px; border: 1px solid var(--rojo); border-radius: 8px; background: var(--blanco);
+    color: var(--rojo); font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+
+  /* ===== Footer ===== */
+  footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--blanco); border-top: 1px solid var(--crema-borde); padding: 12px 16px; }
+  footer .contenido { max-width: 560px; margin: 0 auto; }
+  #total-preview { display: flex; justify-content: space-between; align-items: flex-end; font-size: 13px; color: var(--tinta-suave); }
+  #total-preview .lineas div { line-height: 1.5; }
+  #total-preview strong { font-size: 20px; color: var(--tinta); }
+  #btn-guardar {
+    width: 100%; padding: 15px; border: none; border-radius: 10px; background: var(--rojo); color: var(--blanco);
+    font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px;
+  }
+  #btn-guardar:disabled { background: var(--crema-borde); color: var(--tinta-suave); }
+
+  /* ===== Modal ===== */
+  #modal-overlay { position: fixed; inset: 0; background: rgba(43,35,32,0.55); display: flex; align-items: flex-end; justify-content: center; z-index: 100; }
+  #modal-caja { background: var(--blanco); border-radius: 16px 16px 0 0; padding: 20px 18px 18px; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; }
+  #modal-caja h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin: 0 0 12px; }
+  #modal-resumen p { margin: 0 0 8px; font-size: 14px; }
+  #modal-resumen .linea-prod { margin: 0 0 4px 8px; color: var(--tinta-suave); }
+  #modal-resumen .total-resumen { font-size: 18px; font-weight: 700; margin-top: 10px; border-top: 1px solid var(--crema-borde); padding-top: 10px; }
+  #modal-botones { display: flex; gap: 10px; margin-top: 16px; }
+  #modal-botones button { flex: 1; padding: 14px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  #btn-modal-volver { background: var(--crema); border: 1px solid var(--crema-borde); color: var(--tinta); }
+  #btn-modal-confirmar { background: var(--rojo); border: none; color: var(--blanco); }
+</style>
+</head>
+<body>
+
+<div class="hero" id="hero">
+  <img src="banquete-fiestas.jpg" alt="Farinelli [Box] Banquete de fiestas">
+</div>
+<div class="hero-pie">Carga de pedidos · Navidad y Año Nuevo</div>
+
+<main>
+  <div id="banner-demo" class="aviso fuerte oculto" style="margin: 0 0 14px">👀 <strong>Vista previa:</strong> todavía no está pegada la URL del Apps Script en el index.html. Podés probar todo, pero los pedidos no se guardan.</div>
+  <div id="mensaje-estado" class="oculto"></div>
+
+  <!-- ===== INICIO ===== -->
+  <div id="pantalla-selector">
+    <section class="bloque">
+      <p id="mensaje-cargando" style="text-align:center; color: var(--tinta-suave); font-size: 14px; margin: 0 0 12px;">Cargando catálogo y cupos…</p>
+      <div class="selector-modo">
+        <button type="button" class="opcion-nuevo" id="btn-modo-nuevo" disabled>🎁 Cargar pedido nuevo</button>
+        <button type="button" id="btn-modo-editar" disabled>✏️ Editar pedido existente<span>Buscar por ID (ej: Fiestas-7)</span></button>
+      </div>
+    </section>
+    <div id="avisos-cupo"></div>
+    <section class="bloque oculto" id="tablero">
+      <h3>Cómo vienen los cupos</h3>
+      <div id="tablero-contenido"></div>
+    </section>
+  </div>
+
+  <!-- ===== BUSCAR ===== -->
+  <section id="pantalla-buscar" class="bloque oculto">
+    <span class="link-volver" data-volver>‹ Volver</span>
+    <label for="input-buscar-id">ID de pedido</label>
+    <div id="buscador-pedido">
+      <input type="text" id="input-buscar-id" placeholder="Ej: Fiestas-7 o solo 7">
+      <button type="button" id="btn-buscar">Buscar</button>
+    </div>
+  </section>
+
+  <!-- ===== FORMULARIO ===== -->
+  <div id="pantalla-formulario" class="oculto">
+    <span class="link-volver" data-volver>‹ Volver</span>
+
+    <section class="bloque pegar" id="bloque-pegar">
+      <div class="titulo-paso"><span class="num">⚡</span><h2>Pegar el mensaje</h2></div>
+      <p>Pegá el mensaje de WhatsApp tal cual llega y completo el formulario solo. Después revisalo y sumá el celular.</p>
+      <textarea id="mensaje-whatsapp" placeholder="Hola Farinelli! Quiero hacer mi pedido de fiestas: …"></textarea>
+      <button type="button" class="btn-claro" id="btn-parsear">Completar con este mensaje</button>
+      <div id="resultado-parseo"></div>
+    </section>
+
+    <form id="form-pedido" novalidate>
+      <section class="bloque">
+        <div class="titulo-paso"><span class="num">1</span><h2>¿Para cuándo?</h2></div>
+        <div class="opciones" id="opciones-fecha"></div>
+      </section>
+
+      <section class="bloque">
+        <div class="titulo-paso"><span class="num">2</span><h2>¿Retiro o envío?</h2></div>
+        <div class="opciones" id="opciones-modalidad"></div>
+      </section>
+
+      <section class="bloque">
+        <div class="titulo-paso"><span class="num">3</span><h2 id="titulo-franja">Franja horaria</h2></div>
+        <div class="opciones franjas" id="opciones-franja"></div>
+        <div id="bloque-envio" class="oculto">
+          <label for="codigo_postal">Código postal</label>
+          <input type="text" id="codigo_postal" inputmode="numeric" maxlength="8" placeholder="Ej: 1426">
+          <div id="zona-detectada" class="zona-detectada"></div>
+          <label for="direccion">Dirección exacta</label>
+          <input type="text" id="direccion" placeholder="Calle, número, piso, depto, timbre">
+          <label for="costo_envio">Costo de envío</label>
+          <input type="number" id="costo_envio" min="0" step="100" placeholder="$">
+        </div>
+        <div id="aviso-paso-3"></div>
+      </section>
+
+      <section class="bloque">
+        <div class="titulo-paso"><span class="num">4</span><h2>Cliente</h2></div>
+        <label for="nombre_cliente">Nombre y apellido</label>
+        <input type="text" id="nombre_cliente" autocomplete="off">
+        <label for="celular">Celular</label>
+        <input type="tel" id="celular" placeholder="11 xxxx xxxx">
+        <label for="mail">Mail</label>
+        <input type="email" id="mail" placeholder="nombre@mail.com">
+      </section>
+
+      <section class="bloque">
+        <div class="titulo-paso"><span class="num">5</span><h2>La box</h2><small>al menos una</small></div>
+        <div id="lista-boxes"></div>
+      </section>
+
+      <section class="bloque">
+        <div class="titulo-paso"><span class="num">6</span><h2>Adicionales</h2><small>opcional</small></div>
+        <div id="lista-adicionales"></div>
+        <div id="lista-otros"></div>
+        <button type="button" class="btn-secundario" id="btn-agregar-otro">+ Producto que no está en la lista</button>
+      </section>
+    </form>
+
+    <button type="button" id="btn-cancelar-pedido" class="oculto">Cancelar este pedido</button>
+  </div>
+</main>
+
+<footer id="footer-form" class="oculto">
+  <div class="contenido">
+    <div id="total-preview">
+      <div class="lineas">
+        <div id="resumen-items">Sin productos</div>
+        <div id="linea-envio" class="oculto">Envío: <span id="envio-valor">$0</span></div>
+        <div id="linea-descuento" class="oculto">Descuento retiro: <span id="descuento-valor">-$0</span></div>
+      </div>
+      <div style="text-align:right">Total<br><strong id="total-valor">$0</strong></div>
+    </div>
+    <button type="submit" form="form-pedido" id="btn-guardar">Guardar pedido</button>
+  </div>
+</footer>
+
+<div id="modal-overlay" class="oculto">
+  <div id="modal-caja">
+    <h2>Confirmá el pedido</h2>
+    <div id="modal-resumen"></div>
+    <div id="modal-botones">
+      <button type="button" id="btn-modal-volver">Volver a revisar</button>
+      <button type="button" id="btn-modal-confirmar">Confirmar y guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ====== CONFIGURACIÓN ======
+  // Pegar acá la URL /exec del Web App del Apps Script de FIESTAS (no la del Box regular)
+  const APPS_SCRIPT_URL = "PEGAR_ACA_LA_URL_DEL_WEB_APP_DE_FIESTAS";
+
+  // Si todavía no se pegó la URL, la landing funciona en VISTA PREVIA con este catálogo (no guarda nada)
+  const MODO_DEMO = !/^https:\/\/script\.google(usercontent)?\.com\//.test(APPS_SCRIPT_URL) && !/^https?:\/\/script\.example\.com/.test(APPS_SCRIPT_URL);
+  const DEMO = {"ok":true,"productos":[{"id_producto":"BOX-PICAR","codigo":"","tipo":"Box","categoria":"Boxes","nombre":"[Box] para picar. 6 personas","descripcion":"Para picar, pensada para 6 personas.","precio":127000,"pack":"Bolsa c manija","contenido":[{"id_producto":"A03","nombre":"Paté casero con mermelada de frutos rojos","detalle":"Paté casero con mermelada de frutos rojos. 250 gr.","cantidad":1},{"id_producto":"A02","nombre":"Hummus clásico con dukkah","detalle":"Hummus clásico con dukkah. 250 gr.","cantidad":1},{"id_producto":"A01","nombre":"Babaganoush con za'atar & arándanos","detalle":"Babaganoush con za'atar & arándanos. 250 gr.","cantidad":1},{"id_producto":"A05","nombre":"Croquetas de pavita","detalle":"Croquetas de pavita con alioli de perejil. 12 unidades.","cantidad":1},{"id_producto":"A04","nombre":"Tortilla de papas baby","detalle":"Tortilla de papas baby.","cantidad":1},{"id_producto":"A06","nombre":"Empanaditas de carne cortada a cuchillo","detalle":"Empanaditas de carne cortada a cuchillo. 8 unidades.","cantidad":1},{"id_producto":"A07","nombre":"Buñuelos de choclo con sweet chilli","detalle":"Buñuelos de choclo con sweet chilli. 8 unidades.","cantidad":1}]},{"id_producto":"BOX-4","codigo":"3420014","tipo":"Box","categoria":"Boxes","nombre":"[Box] 4 personas","descripcion":"Para 4 personas.","precio":229000,"pack":"Super BOX","contenido":[{"id_producto":"A03","nombre":"Paté casero con mermelada de frutos rojos","detalle":"Paté casero con mermelada de frutos rojos. 250 gr.","cantidad":1},{"id_producto":"A01","nombre":"Babaganoush con za'atar & arándanos","detalle":"Babaganoush con za'atar & arándanos. 250 gr.","cantidad":1},{"id_producto":"A05","nombre":"Croquetas de pavita","detalle":"Croquetas de pavita con alioli de perejil. 12 unidades.","cantidad":1},{"id_producto":"A14","nombre":"Vitel toné","detalle":"Vitel toné. 4 porciones.","cantidad":1},{"id_producto":"A17","nombre":"Ensalada de tomates cherries, choclo asado y arroz negro","detalle":"Ensalada de tomates cherries, choclo asado, arroz negro, cebolla morada, cilantro y aderezo de palta. 4 guarniciones.","cantidad":1},{"id_producto":"A09","nombre":"Focaccia","detalle":"Focaccia. Pieza de 500 gr.","cantidad":1}]},{"id_producto":"BOX-6","codigo":"3420015","tipo":"Box","categoria":"Boxes","nombre":"[Box] 6 personas","descripcion":"Para 6 personas.","precio":297000,"pack":"Super BOX","contenido":[{"id_producto":"A02","nombre":"Hummus clásico con dukkah","detalle":"Hummus clásico con dukkah. 250 gr.","cantidad":1},{"id_producto":"A03","nombre":"Paté casero con mermelada de frutos rojos","detalle":"Paté casero con mermelada de frutos rojos. 250 gr.","cantidad":1},{"id_producto":"A12","nombre":"Tortilla de papas","detalle":"Tortilla de papas. 8 porciones.","cantidad":1},{"id_producto":"A13","nombre":"Trucha horneada con salsa verde","detalle":"Trucha horneada con salsa verde. 4 porciones.","cantidad":1},{"id_producto":"A15","nombre":"Ensalada de papines, huevo 6´, pepino encurtido y eneldo","detalle":"Ensalada de papines, huevo 6´, pepino encurtido, ciboulette y eneldo con aderezo de yogur y curry. 4 guarniciones.","cantidad":1},{"id_producto":"A16","nombre":"Ensalada de cous cous, vegetales horneados, hierbas y frutos secos","detalle":"Ensalada de cous cous, vegetales horneados, hierbas frescas y frutos secos. 4 guarniciones.","cantidad":1},{"id_producto":"A08","nombre":"Crackers de semillas","detalle":"Crackers de semillas. 160 gr.","cantidad":1}]},{"id_producto":"BOX-DULCE","codigo":"3420016","tipo":"Box","categoria":"Boxes","nombre":"[Box] mesa dulce","descripcion":"Mesa dulce de fiestas.","precio":89000,"pack":"Caja Torta","contenido":[{"id_producto":"A21","nombre":"Mantecol casero","detalle":"Mantecol casero","cantidad":1},{"id_producto":"","nombre":"Babka con chocolate, nuez y naranjas confitadas","detalle":"Babka con chocolate, nuez y naranjas confitadas","cantidad":1},{"id_producto":"A22","nombre":"Turrón Farinelli","detalle":"Turrón Farinelli","cantidad":1},{"id_producto":"","nombre":"Mini cookies de almendra y naranja. 6 unidades.","detalle":"Mini cookies de almendra y naranja. 6 unidades.","cantidad":1},{"id_producto":"","nombre":"Biscottis","detalle":"Biscottis","cantidad":1}]},{"id_producto":"A01","codigo":"3420001","tipo":"Adicional","categoria":"Para picar","nombre":"Babaganoush con za'atar & arándanos","descripcion":"250 gr. Gluten free. Vegan.","precio":15900,"pack":"LK390"},{"id_producto":"A02","codigo":"3420002","tipo":"Adicional","categoria":"Para picar","nombre":"Hummus clásico con dukkah","descripcion":"250 gr. Gluten free. Vegan.","precio":15900,"pack":"LK390"},{"id_producto":"A03","codigo":"3420019","tipo":"Adicional","categoria":"Para picar","nombre":"Paté casero con mermelada de frutos rojos","descripcion":"250 gr.","precio":15900,"pack":"LK390"},{"id_producto":"A04","codigo":"3420026","tipo":"Adicional","categoria":"Para picar","nombre":"Tortilla de papas baby","descripcion":"2 porciones.","precio":15900,"pack":"Cube"},{"id_producto":"A05","codigo":"3420018","tipo":"Adicional","categoria":"Para picar","nombre":"Croquetas de pavita","descripcion":"Con alioli de perejil. 12 unidades.","precio":31900,"pack":"Cube + Pote 230"},{"id_producto":"A06","codigo":"3420007","tipo":"Adicional","categoria":"Para picar","nombre":"Empanaditas de carne cortada a cuchillo","descripcion":"8 unidades.","precio":24900,"pack":"Cube"},{"id_producto":"A07","codigo":"","tipo":"Adicional","categoria":"Para picar","nombre":"Buñuelos de choclo con sweet chilli","descripcion":"8 unidades.","precio":21500,"pack":"Cube + Pote 230"},{"id_producto":"A08","codigo":"","tipo":"Adicional","categoria":"Para picar","nombre":"Crackers de semillas","descripcion":"Sin TACC. 160 gr.","precio":4300,"pack":"Bolsita PP 15x25"},{"id_producto":"A09","codigo":"","tipo":"Adicional","categoria":"Para picar","nombre":"Focaccia","descripcion":"Pieza entera de 500 gr.","precio":7500,"pack":""},{"id_producto":"A10","codigo":"3370028","tipo":"Adicional","categoria":"Principales","nombre":"Tarta de queso brie y jamón natural","descripcion":"8 porciones.","precio":67500,"pack":"Caja Torta"},{"id_producto":"A11","codigo":"","tipo":"Adicional","categoria":"Principales","nombre":"Tarta de puerros y hongos","descripcion":"8 porciones. Veggie.","precio":67500,"pack":"Caja Torta"},{"id_producto":"A12","codigo":"3370027","tipo":"Adicional","categoria":"Principales","nombre":"Tortilla de papas","descripcion":"8 porciones.","precio":27500,"pack":"Cuadrada cadrinorte"},{"id_producto":"A13","codigo":"3300089","tipo":"Adicional","categoria":"Principales","nombre":"Trucha horneada con salsa verde","descripcion":"Salsa verde de hierbas, alcaparras, mostaza dijon y oliva. 4 porciones.","precio":127900,"pack":"Cuadrada cadrinorte + LK390"},{"id_producto":"A14","codigo":"","tipo":"Adicional","categoria":"Principales","nombre":"Vitel toné","descripcion":"4 porciones.","precio":94700,"pack":"Envasado al vacío + LK390 x2"},{"id_producto":"A15","codigo":"","tipo":"Adicional","categoria":"Ensaladas","nombre":"Ensalada de papines, huevo 6´, pepino encurtido y eneldo","descripcion":"Con aderezo de yogur y curry. 4 guarniciones.","precio":45900,"pack":"Cube XL"},{"id_producto":"A16","codigo":"3120065","tipo":"Adicional","categoria":"Ensaladas","nombre":"Ensalada de cous cous, vegetales horneados, hierbas y frutos secos","descripcion":"4 guarniciones.","precio":45900,"pack":"Cube XL"},{"id_producto":"A17","codigo":"","tipo":"Adicional","categoria":"Ensaladas","nombre":"Ensalada de tomates cherries, choclo asado y arroz negro","descripcion":"Cebolla morada, aderezo de palta y cilantro. 4 guarniciones.","precio":45900,"pack":"Cube XL"},{"id_producto":"A18","codigo":"3250014","tipo":"Adicional","categoria":"Tortas y dulces","nombre":"Flourless de chocolate con crema y frutas","descripcion":"Sin harina. 8 porciones.","precio":81900,"pack":"Caja Torta"},{"id_producto":"A19","codigo":"3250015","tipo":"Adicional","categoria":"Tortas y dulces","nombre":"Key lime pie","descripcion":"Tarta de lima, crema y lima fresca. 8 porciones.","precio":81900,"pack":"Caja Torta"},{"id_producto":"A20","codigo":"","tipo":"Adicional","categoria":"Tortas y dulces","nombre":"Torta de nuez con crema, dulce de leche y duraznos asados","descripcion":"8 porciones.","precio":81900,"pack":"Caja Torta"},{"id_producto":"A21","codigo":"","tipo":"Adicional","categoria":"Tortas y dulces","nombre":"Mantecol casero","descripcion":"250 gr.","precio":16900,"pack":"Papel parafinado"},{"id_producto":"A22","codigo":"","tipo":"Adicional","categoria":"Tortas y dulces","nombre":"Turrón Farinelli","descripcion":"250 gr.","precio":9800,"pack":"Papel parafinado"},{"id_producto":"A23","codigo":"3970003","tipo":"Adicional","categoria":"Vinos y espumantes","nombre":"Progenie III","descripcion":"Espumante. Botella.","precio":23900,"pack":"Bolsa vino"},{"id_producto":"A24","codigo":"3450049","tipo":"Adicional","categoria":"Vinos y espumantes","nombre":"Verum Pinot Noir","descripcion":"Tinto. Botella.","precio":32700,"pack":"Bolsa vino"},{"id_producto":"A25","codigo":"3450050","tipo":"Adicional","categoria":"Vinos y espumantes","nombre":"Nodo Cabernet Franc","descripcion":"Tinto. Botella.","precio":39500,"pack":"Bolsa vino"},{"id_producto":"A26","codigo":"3450051","tipo":"Adicional","categoria":"Vinos y espumantes","nombre":"Socavones Blend de blancas","descripcion":"Blanco. Botella.","precio":41700,"pack":"Bolsa vino"},{"id_producto":"A27","codigo":"3450052","tipo":"Adicional","categoria":"Vinos y espumantes","nombre":"Pulenta Estate Sauvignon Blanc","descripcion":"Blanco. Botella.","precio":24800,"pack":"Bolsa vino"}],"zonas":[{"zona":"Zona 1","cps":["1001","1002","1003","1004","1005","1006","1007","1008","1009","1010","1011","1012","1013","1014","1015","1016","1017","1018","1019","1020","1021","1022","1023","1035","1036","1037","1038","1039","1040","1041","1042","1043","1044","1045","1046","1047","1048","1049","1050","1053","1054","1055","1056","1057","1058","1059","1060","1061","1062","1104","1106","1107","1111","1112","1113","1114","1115","1116","1117","1118","1119","1120","1121","1122","1123","1124","1125","1126","1127","1128","1129","1414","1425"],"costo":10000,"avisos":{"1414":"Lo comparten Palermo Soho y Villa Crespo: confirmá la dirección exacta con el cliente."}},{"zona":"Zona 2","cps":["1426","1428"],"costo":12000,"avisos":{}}],"descuento_retiro":0,"avisos":{"pedidos":5,"envios":5,"franja":2},"fechas":[{"fecha":"2026-12-24","nombre":"Navidad","tope_pedidos":60,"pedidos":0,"tope_envios":20,"envios":0,"retiros":0,"facturado":0,"franjas":[{"modalidad":"Envío","franja":"10 a 12 h","desde":"10:00","hasta":"12:00","cupo":10,"usados":0,"disponibles":10},{"modalidad":"Retiro","franja":"11 a 13 h","desde":"11:00","hasta":"13:00","cupo":null,"usados":0,"disponibles":null},{"modalidad":"Retiro","franja":"13 a 15 h","desde":"13:00","hasta":"15:00","cupo":null,"usados":0,"disponibles":null},{"modalidad":"Envío","franja":"15:30 a 17:30 h","desde":"15:30","hasta":"17:30","cupo":10,"usados":0,"disponibles":10}]},{"fecha":"2026-12-31","nombre":"Año Nuevo","tope_pedidos":30,"pedidos":0,"tope_envios":10,"envios":0,"retiros":0,"facturado":0,"franjas":[{"modalidad":"Retiro","franja":"Hasta las 12 h","desde":"09:00","hasta":"12:00","cupo":null,"usados":0,"disponibles":null},{"modalidad":"Envío","franja":"10 a 12 h","desde":"10:00","hasta":"12:00","cupo":10,"usados":0,"disponibles":10}]}]};
+  let demoSiguienteId = 1;
+
+  let PRODUCTOS = [], ZONAS = [], FECHAS = [];
+  let AVISOS = { pedidos: 5, envios: 5, franja: 2 };
+  let DESCUENTO_RETIRO = 0;
+  let cantidades = {};           // id_producto → cantidad
+  let otros = [];                // [{nombre, precio, cantidad}]
+  let fechaActual = null, modalidadActual = null, franjaActual = null, zonaActual = '';
+  let modo = null, idPedidoActual = null, mensajeOriginal = '';
+
+  const $ = id => document.getElementById(id);
+  const plata = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+  const ddmm = f => { const p = String(f).split('-'); return `${p[2]}/${p[1]}`; };
+  const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const diaSemana = f => DIAS[new Date(`${f}T12:00:00-03:00`).getDay()];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\[box\]/g, 'box ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const aNumero = s => Number(String(s || '').replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+  const dia = () => FECHAS.find(f => f.fecha === fechaActual);
+
+  // ====== NAVEGACIÓN ======
+  function mostrar(id) {
+    ['pantalla-selector', 'pantalla-buscar', 'pantalla-formulario'].forEach(p => $(p).classList.toggle('oculto', p !== id));
+    $('footer-form').classList.toggle('oculto', id !== 'pantalla-formulario');
+    $('hero').classList.toggle('compacto', id !== 'pantalla-selector');
+    window.scrollTo({ top: 0 });
+  }
+  function volverAlSelector() {
+    modo = null; idPedidoActual = null;
+    resetFormulario();
+    mostrar('pantalla-selector');
+    refrescarDisponibilidad();
+  }
+  document.querySelectorAll('[data-volver]').forEach(el => el.addEventListener('click', volverAlSelector));
+  $('btn-modo-nuevo').addEventListener('click', () => {
+    modo = 'crear'; idPedidoActual = null;
+    ocultarMensaje(); resetFormulario(); mostrar('pantalla-formulario'); refrescarDisponibilidad();
+  });
+  $('btn-modo-editar').addEventListener('click', () => {
+    modo = 'editar'; ocultarMensaje(); $('input-buscar-id').value = ''; mostrar('pantalla-buscar');
+  });
+
+  // ====== CUPOS ======
+  function avisosDe(d) {
+    const lista = [];
+    if (d.tope_pedidos !== null) {
+      const q = d.tope_pedidos - d.pedidos;
+      if (q <= 0) lista.push({ fuerte: true, txt: `${d.nombre}: se llegó al tope de ${d.tope_pedidos} pedidos.` });
+      else if (q <= AVISOS.pedidos) lista.push({ fuerte: q <= 2, txt: `${d.nombre}: ${q === 1 ? 'queda solo 1 pedido' : `quedan solo ${q} pedidos`} para tomar (${d.pedidos} de ${d.tope_pedidos}).` });
+    }
+    if (d.tope_envios !== null) {
+      const q = d.tope_envios - d.envios;
+      if (q <= 0) lista.push({ fuerte: true, txt: `${d.nombre}: envíos completos (${d.tope_envios}). Solo retiro.` });
+      else if (q <= AVISOS.envios) lista.push({ fuerte: q <= 2, txt: `${d.nombre}: ${q === 1 ? 'queda 1 envío' : `quedan ${q} envíos`} (${d.envios} de ${d.tope_envios}).` });
+    }
+    return lista;
+  }
+  function htmlAvisos(lista) { return lista.map(a => `<div class="aviso ${a.fuerte ? 'fuerte' : ''}">⚠️ ${esc(a.txt)}</div>`).join(''); }
+
+  function renderTablero() {
+    if (!FECHAS.length) return;
+    $('avisos-cupo').innerHTML = htmlAvisos(FECHAS.flatMap(avisosDe));
+    const barra = (usados, tope, clase) => tope === null ? '' :
+      `<div class="barra ${clase}"><div style="width:${tope ? Math.min(100, Math.round(usados * 100 / tope)) : 0}%"></div></div>`;
+    const chips = (d, modalidad) => d.franjas.filter(f => f.modalidad === modalidad).map(f =>
+      `<span class="chip-franja ${f.disponibles === 0 ? 'lleno' : ''}">${esc(f.franja)} · <b>${f.usados}${f.cupo !== null ? '/' + f.cupo : ''}</b></span>`).join('');
+    $('tablero-contenido').innerHTML = FECHAS.map(d => `
+      <div class="cupo-dia">
+        <div class="cupo-dia-nombre">${esc(d.nombre)} · ${diaSemana(d.fecha)} ${ddmm(d.fecha)}<span class="vendido">${plata(d.facturado || 0)}</span></div>
+        <div class="cupo-linea"><span>Pedidos</span><strong>${d.pedidos}${d.tope_pedidos !== null ? ' de ' + d.tope_pedidos : ''}</strong></div>
+        ${barra(d.pedidos, d.tope_pedidos, '')}
+        <div class="cupo-linea"><span>🚗 Envíos</span><strong>${d.envios}${d.tope_envios !== null ? ' de ' + d.tope_envios : ''}</strong></div>
+        ${barra(d.envios, d.tope_envios, 'envios')}
+        <div class="chips">${chips(d, 'Envío')}</div>
+        <div class="cupo-linea"><span>🏠 Retiros</span><strong>${d.retiros ?? (d.pedidos - d.envios)}</strong></div>
+        ${barra(d.retiros ?? (d.pedidos - d.envios), d.tope_pedidos, 'retiros')}
+        <div class="chips">${chips(d, 'Retiro')}</div>
+      </div>`).join('');
+    $('tablero').classList.remove('oculto');
+  }
+
+  async function refrescarDisponibilidad() {
+    const excluir = idPedidoActual ? `&excluir=${encodeURIComponent(idPedidoActual)}` : '';
+    try {
+      const r = await fetchConTimeout(`${APPS_SCRIPT_URL}?disponibilidad=1${excluir}&_=${Date.now()}`);
+      const d = await r.json();
+      if (d.ok && d.fechas) { FECHAS = d.fechas; if (d.avisos) AVISOS = d.avisos; renderTablero(); renderPasos(); }
+    } catch (e) { /* se queda con lo último que cargó */ }
+  }
+
+  // ====== PASOS 1-3: fecha, modalidad, franja ======
+  function renderPasos() {
+    // 1. Fecha
+    $('opciones-fecha').innerHTML = '';
+    FECHAS.forEach(d => {
+      const lleno = d.tope_pedidos !== null && d.pedidos >= d.tope_pedidos;
+      const q = d.tope_pedidos !== null ? d.tope_pedidos - d.pedidos : null;
+      const b = boton(`${esc(d.nombre)}<span>${diaSemana(d.fecha)} ${ddmm(d.fecha)}${q !== null ? ` · ${lleno ? 'COMPLETO' : `<b class="${q <= AVISOS.pedidos ? 'poco' : ''}">quedan ${q}</b>`}` : ''}</span>`,
+        d.fecha === fechaActual, lleno && d.fecha !== fechaActual, () => { fechaActual = d.fecha; franjaActual = null; renderPasos(); });
+      $('opciones-fecha').appendChild(b);
+    });
+
+    // 2. Modalidad
+    const d = dia();
+    $('opciones-modalidad').innerHTML = '';
+    if (!d) {
+      $('opciones-modalidad').innerHTML = '<p class="vacio-paso">Elegí primero la fecha.</p>';
+    } else {
+      const qEnv = d.tope_envios !== null ? d.tope_envios - d.envios : null;
+      const enviosLlenos = qEnv !== null && qEnv <= 0;
+      [['Retiro', '🏠 Retiro', 'en el local'],
+       ['Envío', '🚗 Envío', qEnv === null ? 'a domicilio' : (enviosLlenos ? 'COMPLETOS' : `<b class="${qEnv <= AVISOS.envios ? 'poco' : ''}">quedan ${qEnv}</b>`)]]
+        .forEach(([val, txt, sub]) => {
+          $('opciones-modalidad').appendChild(boton(`${txt}<span>${sub}</span>`, modalidadActual === val,
+            val === 'Envío' && enviosLlenos && modalidadActual !== 'Envío',
+            () => { if (modalidadActual !== val) franjaActual = null; modalidadActual = val; renderPasos(); actualizarTotal(); }));
+        });
+    }
+
+    // 3. Franja
+    $('titulo-franja').textContent = modalidadActual === 'Envío' ? 'Franja de envío' : modalidadActual === 'Retiro' ? 'Horario de retiro' : 'Franja horaria';
+    $('opciones-franja').innerHTML = '';
+    const franjas = d && modalidadActual ? d.franjas.filter(f => f.modalidad === modalidadActual) : [];
+    if (!d || !modalidadActual) {
+      $('opciones-franja').innerHTML = '<p class="vacio-paso">Elegí fecha y modalidad.</p>';
+    } else if (!franjas.length) {
+      $('opciones-franja').innerHTML = `<p class="vacio-paso">No hay franjas de ${modalidadActual.toLowerCase()} cargadas para ${esc(d.nombre)}.</p>`;
+    } else {
+      franjas.forEach(f => {
+        const lleno = f.disponibles !== null && f.disponibles <= 0;
+        const sub = f.disponibles === null ? '&nbsp;' : (lleno ? 'COMPLETA' : `<b class="${f.disponibles <= AVISOS.franja ? 'poco' : ''}">quedan ${f.disponibles}</b>`);
+        $('opciones-franja').appendChild(boton(`${esc(f.franja)}<span>${sub}</span>`, franjaActual === f.franja,
+          lleno && franjaActual !== f.franja, () => { franjaActual = f.franja; renderPasos(); }));
+      });
+    }
+    $('bloque-envio').classList.toggle('oculto', modalidadActual !== 'Envío');
+
+    // Avisos del paso
+    const avisos = d ? avisosDe(d).filter(a => modalidadActual === 'Envío' || !a.txt.includes('envío')) : [];
+    const fr = franjas.find(f => f.franja === franjaActual);
+    if (fr && fr.disponibles !== null && fr.disponibles <= AVISOS.franja)
+      avisos.push({ fuerte: fr.disponibles <= 1, txt: `En esta franja ${fr.disponibles === 1 ? 'queda 1 lugar' : `quedan ${fr.disponibles} lugares`}.` });
+    $('aviso-paso-3').innerHTML = htmlAvisos(avisos);
+  }
+
+  function boton(html, activo, deshabilitado, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opcion' + (activo ? ' activo' : '');
+    b.innerHTML = html; b.disabled = !!deshabilitado;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // ====== CÓDIGO POSTAL → ZONA ======
+  function detectarZona(forzarCosto) {
+    const cp = $('codigo_postal').value.replace(/\D/g, '');
+    const el = $('zona-detectada');
+    zonaActual = '';
+    if (cp.length < 4) { el.textContent = ''; el.className = 'zona-detectada'; actualizarTotal(); return; }
+    const z = ZONAS.find(z => z.cps.includes(cp));
+    if (z) {
+      zonaActual = z.zona;
+      const aviso = z.avisos && z.avisos[cp];
+      el.textContent = `✔ ${z.zona}${z.costo ? ' · envío ' + plata(z.costo) : ''}${aviso ? ' — ⚠️ ' + aviso : ''}`;
+      el.className = 'zona-detectada ' + (aviso ? 'no' : 'ok');
+      if (z.costo && (forzarCosto || !$('costo_envio').value)) $('costo_envio').value = z.costo;
+    } else {
+      el.textContent = 'Este CP no está en las zonas de envío (Zona 1 y 2). Confirmá con el equipo si se puede y cargá el costo a mano.';
+      el.className = 'zona-detectada no';
+      if (forzarCosto) $('costo_envio').value = '';
+    }
+    actualizarTotal();
+  }
+  $('codigo_postal').addEventListener('input', () => detectarZona(true));
+  $('costo_envio').addEventListener('input', actualizarTotal);
+
+  // ====== PRODUCTOS ======
+  function stepper(id) {
+    const s = document.createElement('div');
+    s.className = 'stepper';
+    s.innerHTML = `<button type="button" class="menos" aria-label="Quitar">−</button><span class="cant">${cantidades[id] || 0}</span><button type="button" class="mas" aria-label="Agregar">+</button>`;
+    s.querySelector('.menos').addEventListener('click', () => cambiarCantidad(id, -1));
+    s.querySelector('.mas').addEventListener('click', () => cambiarCantidad(id, 1));
+    return s;
+  }
+  function cambiarCantidad(id, delta) {
+    cantidades[id] = Math.max(0, (cantidades[id] || 0) + delta);
+    if (!cantidades[id]) delete cantidades[id];
+    renderProductos();
+    actualizarTotal();
+  }
+
+  function renderProductos() {
+    // Boxes
+    const cont = $('lista-boxes');
+    cont.innerHTML = '';
+    PRODUCTOS.filter(p => p.tipo === 'Box').forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'box-card' + (cantidades[p.id_producto] ? ' elegido' : '');
+      const fila = document.createElement('div');
+      fila.className = 'prod-fila';
+      fila.innerHTML = `<div class="prod-info"><div class="prod-nombre">${esc(p.nombre)}</div><div class="prod-precio">${plata(p.precio)}</div></div>`;
+      fila.appendChild(stepper(p.id_producto));
+      card.appendChild(fila);
+      if (p.contenido && p.contenido.length) {
+        const ver = document.createElement('button');
+        ver.type = 'button'; ver.className = 'ver-contenido'; ver.textContent = 'Qué trae ▾';
+        const ul = document.createElement('ul');
+        ul.className = 'contenido-box oculto';
+        ul.innerHTML = p.contenido.map(c => `<li>${c.cantidad > 1 ? c.cantidad + ' × ' : ''}${esc(c.detalle || c.nombre)}</li>`).join('');
+        ver.addEventListener('click', () => { ul.classList.toggle('oculto'); ver.textContent = ul.classList.contains('oculto') ? 'Qué trae ▾' : 'Ocultar ▴'; });
+        card.appendChild(ver); card.appendChild(ul);
+      }
+      cont.appendChild(card);
+    });
+
+    // Adicionales por categoría (se mantienen abiertas las que estaban abiertas)
+    const abiertas = new Set([...document.querySelectorAll('details.categoria[open]')].map(d => d.dataset.cat));
+    const contA = $('lista-adicionales');
+    contA.innerHTML = '';
+    const cats = {};
+    PRODUCTOS.filter(p => p.tipo !== 'Box').forEach(p => (cats[p.categoria] = cats[p.categoria] || []).push(p));
+    Object.keys(cats).forEach(cat => {
+      const det = document.createElement('details');
+      det.className = 'categoria'; det.dataset.cat = cat;
+      const n = cats[cat].reduce((s, p) => s + (cantidades[p.id_producto] || 0), 0);
+      if (abiertas.has(cat) || n) det.open = true;
+      det.innerHTML = `<summary><span>${esc(cat)}${n ? `<span class="contador">· ${n}</span>` : ''}</span></summary>`;
+      cats[cat].forEach(p => {
+        const fila = document.createElement('div');
+        fila.className = 'prod-fila adicional' + (cantidades[p.id_producto] ? ' elegido' : '');
+        fila.innerHTML = `<div class="prod-info"><div class="prod-nombre">${esc(p.nombre)}</div>${p.descripcion ? `<div class="prod-desc">${esc(p.descripcion)}</div>` : ''}<div class="prod-precio">${plata(p.precio)}</div></div>`;
+        fila.appendChild(stepper(p.id_producto));
+        det.appendChild(fila);
+      });
+      contA.appendChild(det);
+    });
+  }
+
+  function renderOtros() {
+    const cont = $('lista-otros');
+    cont.innerHTML = '';
+    otros.forEach((o, i) => {
+      const fila = document.createElement('div');
+      fila.className = 'otro-card';
+      fila.innerHTML = `<input type="text" placeholder="Producto" value="${esc(o.nombre)}"><input type="number" placeholder="Precio" min="0" value="${o.precio || ''}"><input type="number" min="1" value="${o.cantidad}"><button type="button" class="btn-quitar">✕</button>`;
+      const [iN, iP, iC] = fila.querySelectorAll('input');
+      iN.addEventListener('input', () => { o.nombre = iN.value; });
+      iP.addEventListener('input', () => { o.precio = Number(iP.value) || 0; actualizarTotal(); });
+      iC.addEventListener('input', () => { o.cantidad = Number(iC.value) || 0; actualizarTotal(); });
+      fila.querySelector('.btn-quitar').addEventListener('click', () => { otros.splice(i, 1); renderOtros(); actualizarTotal(); });
+      cont.appendChild(fila);
+    });
+  }
+  $('btn-agregar-otro').addEventListener('click', () => { otros.push({ nombre: '', precio: 0, cantidad: 1 }); renderOtros(); });
+
+  // ====== TOTAL ======
+  function calcular() {
+    let subtotal = 0, nBox = 0, nAdic = 0;
+    Object.entries(cantidades).forEach(([id, q]) => {
+      const p = PRODUCTOS.find(x => x.id_producto === id);
+      if (!p) return;
+      subtotal += p.precio * q;
+      if (p.tipo === 'Box') nBox += q; else nAdic += q;
+    });
+    otros.forEach(o => { if (o.cantidad > 0) { subtotal += (o.precio || 0) * o.cantidad; nAdic += o.cantidad; } });
+    const descuento = modalidadActual === 'Retiro' ? Math.round(subtotal * DESCUENTO_RETIRO) : 0;
+    const envio = modalidadActual === 'Envío' ? Number($('costo_envio').value || 0) : 0;
+    return { subtotal, descuento, envio, total: subtotal - descuento + envio, nBox, nAdic };
+  }
+  function actualizarTotal() {
+    const c = calcular();
+    $('resumen-items').textContent = (c.nBox || c.nAdic)
+      ? `${c.nBox} ${c.nBox === 1 ? 'box' : 'boxes'}${c.nAdic ? ` + ${c.nAdic} ${c.nAdic === 1 ? 'adicional' : 'adicionales'}` : ''} · ${plata(c.subtotal)}`
+      : 'Sin productos';
+    $('linea-envio').classList.toggle('oculto', modalidadActual !== 'Envío');
+    $('envio-valor').textContent = plata(c.envio);
+    $('linea-descuento').classList.toggle('oculto', !c.descuento);
+    $('descuento-valor').textContent = '-' + plata(c.descuento);
+    $('total-valor').textContent = plata(c.total);
+    return c;
+  }
+
+  // ====== PEGAR MENSAJE DE WHATSAPP ======
+  function buscarProducto(nombre, precio) {
+    const n = norm(nombre);
+    const tokens = new Set(n.split(' ').filter(t => t.length > 2));
+    let mejor = null, mejorPuntaje = 0;
+    PRODUCTOS.forEach(p => {
+      const pn = norm(p.nombre);
+      let pts = 0;
+      if (pn === n) pts = 10;
+      else if (pn.startsWith(n) || n.startsWith(pn)) pts = 6;
+      else {
+        const pt = pn.split(' ').filter(t => t.length > 2);
+        const comunes = pt.filter(t => tokens.has(t)).length;
+        const ratio = comunes / Math.max(1, Math.min(pt.length, tokens.size));
+        if (ratio >= 0.5) pts = 2 + ratio * 3;
+      }
+      if (pts && precio && p.precio === precio) pts += 3;
+      if (pts > mejorPuntaje) { mejorPuntaje = pts; mejor = p; }
+    });
+    return mejorPuntaje >= 4 ? mejor : null;
+  }
+
+  function parsearMensaje(txt) {
+    const r = { items: [] };
+    const fm = txt.match(/(\d{1,2})\/(\d{1,2})/);
+    if (fm) {
+      const dd = fm[1].padStart(2, '0'), mm = fm[2].padStart(2, '0');
+      const f = FECHAS.find(x => x.fecha.endsWith(`-${mm}-${dd}`));
+      if (f) r.fecha = f.fecha;
+    }
+    const lineaModo = txt.split('\n').find(l => /^\s*(env[ií]o|retiro|retira)\b/i.test(l) && !/:\s*\$/.test(l));
+    if (lineaModo) {
+      r.modalidad = /^\s*env/i.test(lineaModo) ? 'Envío' : 'Retiro';
+      const cp = lineaModo.match(/CP\s*(\d{4})/i); if (cp) r.cp = cp[1];
+      const rango = lineaModo.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:h|hs)?\s*(?:y|a|-|–)\s*(?:las\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:h|hs)?/i);
+      const unica = lineaModo.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:h|hs)\b/i);
+      const pad = (h, m) => `${String(h).padStart(2, '0')}:${m || '00'}`;
+      if (rango && !/CP/i.test(rango[0])) { r.desde = pad(rango[1], rango[2]); r.hasta = pad(rango[3], rango[4]); }
+      else if (unica) r.desde = pad(unica[1], unica[2]);
+    }
+    txt.split('\n').forEach(l => {
+      const m = l.match(/^\s*(\d+)\s*[×xX]\s*(.+?)\s*[—–-]\s*\$\s*([\d.,]+)/);
+      if (m) r.items.push({ cantidad: Number(m[1]), nombre: m[2].trim(), precio: aNumero(m[3]) });
+    });
+    const env = txt.match(/^\s*env[ií]o\s*:\s*\$\s*([\d.,]+)/im); if (env) r.envio = aNumero(env[1]);
+    const tot = txt.match(/^\s*total\s*:\s*\$\s*([\d.,]+)/im); if (tot) r.total = aNumero(tot[1]);
+    const nom = txt.match(/^\s*nombre\s*:\s*(.+)$/im); if (nom) r.nombre = nom[1].trim();
+    const mail = txt.match(/^\s*(?:mail|email|e-mail|correo)\s*:\s*(\S+)/im); if (mail) r.mail = mail[1].trim();
+    const cel = txt.match(/^\s*(?:celular|cel|tel[eé]fono|whatsapp|wpp)\s*:\s*(.+)$/im); if (cel) r.celular = cel[1].trim();
+    const dir = txt.match(/^\s*(?:direcci[oó]n|domicilio)\s*:\s*(.+)$/im); if (dir) r.direccion = dir[1].trim();
+    return r;
+  }
+
+  $('btn-parsear').addEventListener('click', () => {
+    const txt = $('mensaje-whatsapp').value;
+    if (!txt.trim()) return;
+    const r = parsearMensaje(txt);
+    const ok = [], revisar = [];
+    mensajeOriginal = txt;
+
+    if (r.fecha) { fechaActual = r.fecha; ok.push(`Fecha: ${dia().nombre} ${ddmm(r.fecha)}`); } else revisar.push('No encontré la fecha.');
+    if (r.modalidad) { modalidadActual = r.modalidad; ok.push(r.modalidad); } else revisar.push('No encontré si es retiro o envío.');
+    franjaActual = null;
+    const delModo = dia() && modalidadActual ? dia().franjas.filter(f => f.modalidad === modalidadActual) : [];
+    if (delModo.length && (r.desde || delModo.length === 1)) {
+      const f = (r.desde && (delModo.find(f => f.desde === r.desde && (!r.hasta || f.hasta === r.hasta))
+             || delModo.find(f => f.desde === r.desde) || delModo.find(f => f.hasta === r.desde)))
+             || (delModo.length === 1 ? delModo[0] : null);
+      if (f) {
+        if (f.disponibles !== null && f.disponibles <= 0) revisar.push(`La franja ${f.franja} está COMPLETA: hay que ofrecerle otra al cliente.`);
+        else { franjaActual = f.franja; ok.push(`Franja ${f.franja}`); }
+      } else revisar.push(`No encontré la franja ${r.desde || ''}${r.hasta ? '–' + r.hasta : ''} en las cargadas: elegila a mano.`);
+    } else if (modalidadActual) revisar.push('Elegí la franja a mano.');
+
+    if (r.cp) { $('codigo_postal').value = r.cp; detectarZona(false); ok.push(`CP ${r.cp}${zonaActual ? ' (' + zonaActual + ')' : ''}`); }
+    if (r.envio !== undefined) $('costo_envio').value = r.envio;
+    if (r.direccion) $('direccion').value = r.direccion;
+    if (modalidadActual === 'Envío' && !$('direccion').value) revisar.push('Falta la dirección exacta (pedísela al cliente).');
+    if (r.nombre) $('nombre_cliente').value = r.nombre;
+    if (r.mail) $('mail').value = r.mail;
+    if (r.celular) $('celular').value = r.celular;
+    if (!$('celular').value) revisar.push('Sumá el celular (sale del número de WhatsApp).');
+
+    cantidades = {}; otros = [];
+    r.items.forEach(it => {
+      const p = buscarProducto(it.nombre, it.precio);
+      if (p) {
+        cantidades[p.id_producto] = (cantidades[p.id_producto] || 0) + it.cantidad;
+        if (p.precio !== it.precio) revisar.push(`${p.nombre}: en el mensaje figura ${plata(it.precio)} y en el catálogo ${plata(p.precio)}.`);
+      } else {
+        otros.push({ nombre: it.nombre, precio: it.precio, cantidad: it.cantidad });
+        revisar.push(`"${it.nombre}" no está en el catálogo: lo cargué como producto aparte.`);
+      }
+    });
+    if (r.items.length) ok.push(`${r.items.length} ${r.items.length === 1 ? 'producto' : 'productos'}`);
+    if (!Object.keys(cantidades).some(id => (PRODUCTOS.find(p => p.id_producto === id) || {}).tipo === 'Box'))
+      revisar.push('El pedido no tiene ninguna box: no se va a poder guardar así.');
+
+    renderPasos(); renderProductos(); renderOtros();
+    const c = actualizarTotal();
+    if (r.total && r.total !== c.total) revisar.push(`El total del mensaje es ${plata(r.total)} y acá da ${plata(c.total)}. Revisá precios y envío.`);
+
+    $('resultado-parseo').innerHTML =
+      `<div style="color:#BFE0C9">✔ ${ok.map(esc).join(' · ') || 'Nada para completar'}</div>` +
+      (revisar.length ? `<ul style="color:#F6D58F; padding-left:18px; margin:8px 0 0">${revisar.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+  });
+
+  // ====== RESET ======
+  function resetFormulario() {
+    $('form-pedido').reset();
+    cantidades = {}; otros = []; mensajeOriginal = '';
+    fechaActual = null; modalidadActual = null; franjaActual = null; zonaActual = '';
+    $('mensaje-whatsapp').value = ''; $('resultado-parseo').innerHTML = '';
+    $('zona-detectada').textContent = '';
+    $('bloque-pegar').classList.remove('oculto');
+    $('btn-cancelar-pedido').classList.add('oculto');
+    $('btn-guardar').textContent = 'Guardar pedido';
+    renderPasos(); renderProductos(); renderOtros(); actualizarTotal();
+  }
+
+  // ====== FETCH ======
+  function respuestaDemo(url, opciones) {
+    let body;
+    if (opciones.method === 'POST') {
+      const p = JSON.parse(opciones.body);
+      if (p.accion === 'cancelar') body = { ok: true, id_pedido: p.id_pedido };
+      else {
+        const d = DEMO.fechas.find(f => f.fecha === p.fecha_entrega);
+        if (p.accion !== 'editar' && d) {
+          d.pedidos++; if (p.modalidad === 'Envío') d.envios++; else d.retiros++;
+          d.facturado += calcular().total;
+          const fr = d.franjas.find(f => f.modalidad === p.modalidad && f.franja === p.franja);
+          if (fr) { fr.usados++; if (fr.cupo !== null) fr.disponibles = Math.max(fr.cupo - fr.usados, 0); }
+        }
+        body = { ok: true, id_pedido: p.id_pedido || `Fiestas-${demoSiguienteId++}`, total: calcular().total,
+                 avisos: ['Vista previa: este pedido NO se guardó en ningún lado.'] };
+      }
+    } else if (url.includes('buscar=')) body = { ok: false, error: 'En la vista previa no hay pedidos guardados para editar.' };
+    else if (url.includes('disponibilidad=')) body = { ok: true, fechas: DEMO.fechas, avisos: DEMO.avisos };
+    else body = DEMO;
+    const texto = JSON.stringify(body);
+    return { ok: true, status: 200, json: async () => JSON.parse(texto), text: async () => texto };
+  }
+
+  async function fetchConTimeout(url, opciones = {}, ms = 12000) {
+    if (MODO_DEMO) return respuestaDemo(url, opciones);
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), ms);
+    try { return await fetch(url, { ...opciones, signal: ctrl.signal }); } finally { clearTimeout(t); }
+  }
+
+  async function cargarCatalogo(intento = 1) {
+    const m = $('mensaje-cargando');
+    let d, motivo = '', reintentable = true;
+    try {
+      const r = await fetchConTimeout(`${APPS_SCRIPT_URL}?_=${Date.now()}`);
+      const texto = await r.text();
+      try { d = JSON.parse(texto); }
+      catch (e) {
+        reintentable = false;
+        motivo = 'La URL respondió una página y no los datos. Revisá que el Web App esté implementado con acceso "Cualquier persona" y que la URL termine en /exec.';
+      }
+      if (d && !d.ok) { reintentable = false; motivo = 'El Apps Script respondió: ' + (d.error || 'error sin detalle') + (/pesta/i.test(d.error || '') ? ' (¿ya corriste configurarTodo?)' : ''); }
+    } catch (err) {
+      motivo = 'No hubo respuesta del Apps Script. Revisá la URL pegada en el index.html y tu conexión.';
+    }
+
+    if (d && d.ok && d.productos) {
+      PRODUCTOS = d.productos; ZONAS = d.zonas || []; FECHAS = d.fechas || [];
+      if (d.avisos) AVISOS = d.avisos;
+      DESCUENTO_RETIRO = Number(d.descuento_retiro) || 0;
+      $('linea-descuento').firstChild.textContent = `Descuento retiro (${Math.round(DESCUENTO_RETIRO * 100)}%): `;
+      resetFormulario(); renderTablero();
+      m.classList.add('oculto');
+      $('btn-modo-nuevo').disabled = false; $('btn-modo-editar').disabled = false;
+      $('banner-demo').classList.toggle('oculto', !MODO_DEMO);
+      return;
+    }
+    if (reintentable && intento < 3) {
+      m.textContent = `Cargando catálogo… (intento ${intento + 1})`;
+      setTimeout(() => cargarCatalogo(intento + 1), 1500 * intento);
+      return;
+    }
+    m.innerHTML = `<strong style="color: var(--rojo-oscuro)">No se pudo cargar el catálogo.</strong><br>${esc(motivo)}<br><a href="#" id="link-reintentar" style="color: var(--rojo); font-weight: 700;">Reintentar</a>`;
+    $('link-reintentar').addEventListener('click', ev => { ev.preventDefault(); m.textContent = 'Cargando catálogo…'; cargarCatalogo(1); });
+  }
+
+  // ====== EDITAR ======
+  $('btn-buscar').addEventListener('click', async () => {
+    const id = $('input-buscar-id').value.trim();
+    if (!id) return;
+    const btn = $('btn-buscar');
+    btn.disabled = true; btn.textContent = 'Buscando...';
+    try {
+      const r = await fetchConTimeout(`${APPS_SCRIPT_URL}?buscar=${encodeURIComponent(id)}&_=${Date.now()}`);
+      const d = await r.json();
+      if (!d.ok) { mostrarMensaje(d.error || 'No encontré ese pedido.', 'error'); return; }
+      ocultarMensaje();
+      await precargar(d.pedido);
+      mostrar('pantalla-formulario');
+    } catch (e) { mostrarMensaje('No se pudo conectar. Probá de nuevo.', 'error'); }
+    finally { btn.disabled = false; btn.textContent = 'Buscar'; }
+  });
+
+  async function precargar(p) {
+    resetFormulario();
+    idPedidoActual = p.id_pedido;
+    await refrescarDisponibilidad();       // sin contar este pedido, así su franja aparece libre
+    fechaActual = p.fecha_entrega; modalidadActual = p.modalidad; franjaActual = p.franja;
+    $('nombre_cliente').value = p.nombre_cliente || '';
+    $('celular').value = p.celular || '';
+    $('mail').value = p.mail || '';
+    if (p.modalidad === 'Envío') {
+      $('codigo_postal').value = p.codigo_postal || '';
+      $('direccion').value = p.direccion || '';
+      detectarZona(false);
+      $('costo_envio').value = p.costo_envio || '';
+    }
+    p.lineas.forEach(l => {
+      if (l.id_producto && PRODUCTOS.find(x => x.id_producto === l.id_producto)) cantidades[l.id_producto] = (cantidades[l.id_producto] || 0) + l.cantidad;
+      else otros.push({ nombre: l.producto, precio: l.precio_unitario, cantidad: l.cantidad });
+    });
+    mensajeOriginal = p.mensaje_original || '';
+    $('bloque-pegar').classList.add('oculto');
+    renderPasos(); renderProductos(); renderOtros(); actualizarTotal();
+    $('btn-guardar').textContent = `Guardar cambios de ${p.id_pedido}`;
+    $('btn-cancelar-pedido').classList.remove('oculto');
+  }
+
+  $('btn-cancelar-pedido').addEventListener('click', async () => {
+    if (!idPedidoActual) return;
+    if (!confirm(`¿Cancelar el pedido ${idPedidoActual} de ${$('nombre_cliente').value}? Se libera su cupo y no se puede deshacer.`)) return;
+    try {
+      const r = await fetchConTimeout(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ accion: 'cancelar', id_pedido: idPedidoActual }) }, 30000);
+      const d = await r.json();
+      if (d.ok) { const id = idPedidoActual; volverAlSelector(); mostrarMensaje(`Pedido ${id} cancelado ✔️ — el cupo quedó libre`, 'ok'); }
+      else mostrarMensaje(d.error || 'No se pudo cancelar.', 'error');
+    } catch (e) { mostrarMensaje('No se pudo conectar. Probá de nuevo.', 'error'); }
+  });
+
+  // ====== GUARDAR ======
+  $('form-pedido').addEventListener('submit', e => {
+    e.preventDefault();
+    const falta = [];
+    if (!fechaActual) falta.push('la fecha');
+    if (!modalidadActual) falta.push('retiro o envío');
+    if (modalidadActual && !franjaActual) falta.push('la franja');
+    if (modalidadActual === 'Envío' && !$('codigo_postal').value.trim()) falta.push('el código postal');
+    if (modalidadActual === 'Envío' && !$('direccion').value.trim()) falta.push('la dirección exacta');
+    if (!$('nombre_cliente').value.trim()) falta.push('el nombre');
+    if (!$('celular').value.trim()) falta.push('el celular');
+    const tieneBox = Object.keys(cantidades).some(id => (PRODUCTOS.find(p => p.id_producto === id) || {}).tipo === 'Box');
+    if (!tieneBox) falta.push('al menos una box');
+    if (falta.length) { mostrarMensaje('Falta: ' + falta.join(', ') + '.', 'error'); return; }
+
+    const items = Object.entries(cantidades).map(([id, q]) => ({ id_producto: id, cantidad: q }))
+      .concat(otros.filter(o => o.nombre.trim() && o.cantidad > 0).map(o => ({ nombre_libre: o.nombre.trim(), precio_libre: o.precio, cantidad: o.cantidad })));
+    const payload = {
+      fecha_entrega: fechaActual, modalidad: modalidadActual, franja: franjaActual,
+      codigo_postal: $('codigo_postal').value.trim(), zona: zonaActual, direccion: $('direccion').value.trim(),
+      costo_envio: $('costo_envio').value,
+      nombre_cliente: $('nombre_cliente').value.trim(), celular: $('celular').value.trim(), mail: $('mail').value.trim(),
+      items, mensaje_original: mensajeOriginal
+    };
+    if (modo === 'editar') { payload.accion = 'editar'; payload.id_pedido = idPedidoActual; }
+    mostrarResumen(payload);
+  });
+
+  let pendiente = null;
+  function mostrarResumen(p) {
+    pendiente = p;
+    const d = dia();
+    const nombreProd = it => it.id_producto ? (PRODUCTOS.find(x => x.id_producto === it.id_producto) || {}).nombre : it.nombre_libre;
+    const esBox = it => it.id_producto && (PRODUCTOS.find(x => x.id_producto === it.id_producto) || {}).tipo === 'Box';
+    let h = `<p>📅 <strong>${esc(d.nombre)} · ${diaSemana(d.fecha)} ${ddmm(d.fecha)}</strong></p>`;
+    h += `<p>${p.modalidad === 'Envío' ? '🚗 Envío' : '🏠 Retiro'} · <strong>${esc(p.franja)}</strong></p>`;
+    if (p.modalidad === 'Envío') h += `<p>📍 ${esc(p.direccion)} · CP ${esc(p.codigo_postal)}${p.zona ? ' (' + esc(p.zona) + ')' : ''}</p>`;
+    h += `<p>👤 <strong>${esc(p.nombre_cliente)}</strong> · ${esc(p.celular)}${p.mail ? ' · ' + esc(p.mail) : ''}</p>`;
+    p.items.filter(esBox).forEach(it => h += `<p class="linea-prod">📦 ${it.cantidad} × ${esc(nombreProd(it))}</p>`);
+    p.items.filter(it => !esBox(it)).forEach(it => h += `<p class="linea-prod">• ${it.cantidad} × ${esc(nombreProd(it))}</p>`);
+    const c = calcular();
+    if (c.envio) h += `<p style="margin-top:10px">Envío: ${plata(c.envio)}</p>`;
+    if (c.descuento) h += `<p>Descuento retiro: -${plata(c.descuento)}</p>`;
+    h += `<p class="total-resumen">Total: ${plata(c.total)}</p>`;
+    $('modal-resumen').innerHTML = h;
+    $('modal-overlay').classList.remove('oculto');
+  }
+  $('btn-modal-volver').addEventListener('click', () => { $('modal-overlay').classList.add('oculto'); pendiente = null; });
+
+  $('btn-modal-confirmar').addEventListener('click', async () => {
+    if (!pendiente) return;
+    const payload = pendiente;
+    $('modal-overlay').classList.add('oculto');
+    const btn = $('btn-guardar'), textoBtn = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Guardando...';
+    try {
+      const r = await fetchConTimeout(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload) }, 30000);
+      const d = await r.json();
+      if (d.ok) {
+        const txt = modo === 'editar' ? `Pedido ${d.id_pedido} actualizado ✔️ — Total ${plata(d.total)}` : `Pedido guardado ✔️ ${d.id_pedido} — Total ${plata(d.total)}`;
+        volverAlSelector();
+        mostrarMensaje(txt, 'ok', d.avisos);
+      } else {
+        mostrarMensaje(d.error || 'Hubo un problema al guardar. Probá de nuevo.', 'error');
+        if (d.sin_cupo) refrescarDisponibilidad();
+      }
+    } catch (e) {
+      mostrarMensaje('No se pudo conectar. Antes de reintentar, buscalo en "Editar pedido" para no duplicarlo.', 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = textoBtn; pendiente = null;
+    }
+  });
+
+  function mostrarMensaje(texto, tipo, avisos) {
+    const el = $('mensaje-estado');
+    el.innerHTML = esc(texto) + (avisos && avisos.length ? `<ul>${avisos.map(a => `<li>⚠️ ${esc(a)}</li>`).join('')}</ul>` : '');
+    el.className = tipo;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function ocultarMensaje() { $('mensaje-estado').className = 'oculto'; }
+
+  // ====== ARRANQUE ======
+  mostrar('pantalla-selector');
+  cargarCatalogo();
+</script>
+</body>
+</html>
