@@ -62,6 +62,8 @@
 
   /* ===== Botones de opción (fecha, modalidad, franja) ===== */
   .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opciones.tres { grid-template-columns: 1fr 1fr 1fr; }
+  .opciones.tres .opcion { padding: 12px 6px; font-size: 14px; }
   .opciones.franjas { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
   .opcion {
     padding: 13px 10px; border: 2px solid var(--crema-borde); border-radius: 10px; background: var(--crema);
@@ -249,6 +251,11 @@
   <div id="pantalla-formulario" class="oculto">
     <span class="link-volver" data-volver>‹ Volver</span>
 
+    <section class="bloque" id="bloque-canal">
+      <div class="titulo-paso"><span class="num">0</span><h2>¿Cómo llegó el pedido?</h2></div>
+      <div class="opciones tres" id="opciones-canal"></div>
+    </section>
+
     <section class="bloque pegar" id="bloque-pegar">
       <div class="titulo-paso"><span class="num">⚡</span><h2>Pegar el mensaje</h2></div>
       <p>Pegá el mensaje de WhatsApp tal cual llega y completo el formulario solo. Después revisalo y sumá el celular.</p>
@@ -352,6 +359,16 @@
   let otros = [];                // [{nombre, precio, cantidad}]
   let fechaActual = null, modalidadActual = null, franjaActual = null, zonaActual = '';
   let modo = null, idPedidoActual = null, mensajeOriginal = '';
+  const CANALES = [['WhatsApp', '💬 WhatsApp', 'pego el mensaje'], ['En el local', '🏪 En el local', 'carga manual'], ['Teléfono / otro', '📞 Teléfono', 'u otro canal']];
+  let canalActual = 'WhatsApp';
+
+  function renderCanal() {
+    $('opciones-canal').innerHTML = '';
+    CANALES.forEach(([val, txt, sub]) => $('opciones-canal').appendChild(
+      boton(`${txt}<span>${sub}</span>`, canalActual === val, false, () => { canalActual = val; renderCanal(); })));
+    // El atajo de pegar solo aparece para WhatsApp y al cargar uno nuevo
+    $('bloque-pegar').classList.toggle('oculto', canalActual !== 'WhatsApp' || modo === 'editar');
+  }
 
   const $ = id => document.getElementById(id);
   const plata = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-AR');
@@ -741,7 +758,8 @@
     fechaActual = null; modalidadActual = null; franjaActual = null; zonaActual = '';
     $('mensaje-whatsapp').value = ''; $('resultado-parseo').innerHTML = '';
     $('zona-detectada').textContent = '';
-    $('bloque-pegar').classList.remove('oculto');
+    canalActual = 'WhatsApp';
+    renderCanal();
     $('btn-cancelar-pedido').classList.add('oculto');
     $('btn-guardar').textContent = 'Guardar pedido';
     renderPasos(); renderProductos(); renderOtros(); actualizarTotal();
@@ -850,7 +868,8 @@
       else otros.push({ nombre: l.producto, precio: l.precio_unitario, cantidad: l.cantidad });
     });
     mensajeOriginal = p.mensaje_original || '';
-    $('bloque-pegar').classList.add('oculto');
+    canalActual = p.canal || 'WhatsApp';
+    renderCanal();
     renderPasos(); renderProductos(); renderOtros(); actualizarTotal();
     $('btn-guardar').textContent = `Guardar cambios de ${p.id_pedido}`;
     $('btn-cancelar-pedido').classList.remove('oculto');
@@ -890,7 +909,7 @@
       codigo_postal: $('codigo_postal').value.trim(), zona: zonaActual, direccion: $('direccion').value.trim(),
       costo_envio: $('costo_envio').value,
       nombre_cliente: $('nombre_cliente').value.trim(), celular: $('celular').value.trim(), mail: $('mail').value.trim(),
-      items, mensaje_original: mensajeOriginal
+      items, canal: canalActual, mensaje_original: canalActual === 'WhatsApp' ? mensajeOriginal : ''
     };
     if (modo === 'editar') { payload.accion = 'editar'; payload.id_pedido = idPedidoActual; }
     mostrarResumen(payload);
@@ -902,7 +921,8 @@
     const d = dia();
     const nombreProd = it => it.id_producto ? (PRODUCTOS.find(x => x.id_producto === it.id_producto) || {}).nombre : it.nombre_libre;
     const esBox = it => it.id_producto && (PRODUCTOS.find(x => x.id_producto === it.id_producto) || {}).tipo === 'Box';
-    let h = `<p>📅 <strong>${esc(d.nombre)} · ${diaSemana(d.fecha)} ${ddmm(d.fecha)}</strong></p>`;
+    let h = `<p>📥 Llegó por: <strong>${esc(p.canal)}</strong></p>`;
+    h += `<p>📅 <strong>${esc(d.nombre)} · ${diaSemana(d.fecha)} ${ddmm(d.fecha)}</strong></p>`;
     h += `<p>${p.modalidad === 'Envío' ? '🚗 Envío' : '🏠 Retiro'} · <strong>${esc(p.franja)}</strong></p>`;
     if (p.modalidad === 'Envío') h += `<p>📍 ${esc(p.direccion)} · CP ${esc(p.codigo_postal)}${p.zona ? ' (' + esc(p.zona) + ')' : ''}</p>`;
     h += `<p>👤 <strong>${esc(p.nombre_cliente)}</strong> · ${esc(p.celular)}${p.mail ? ' · ' + esc(p.mail) : ''}</p>`;
